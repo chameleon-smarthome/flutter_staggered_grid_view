@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_staggered_grid_view/src/rendering/sliver_masonry_grid.dart';
 import 'package:flutter_staggered_grid_view/src/rendering/sliver_simple_grid_delegate.dart';
 import 'package:flutter_staggered_grid_view/src/widgets/sliver_masonry_grid.dart';
 
@@ -92,6 +93,8 @@ class MasonryGridView extends BoxScrollView {
     required this.gridDelegate,
     this.mainAxisSpacing = 0.0,
     this.crossAxisSpacing = 0.0,
+    this.mainAxisExtentBuilder,
+    this.isFullSpan,
     bool addAutomaticKeepAlives = true,
     bool addRepaintBoundaries = true,
     bool addSemanticIndexes = true,
@@ -118,6 +121,8 @@ class MasonryGridView extends BoxScrollView {
           physics: physics,
           shrinkWrap: shrinkWrap,
           padding: padding,
+          // scrollCacheExtent does not exist before Flutter 3.41.
+          // ignore: deprecated_member_use
           cacheExtent: cacheExtent,
           semanticChildCount: semanticChildCount ?? children.length,
           dragStartBehavior: dragStartBehavior,
@@ -134,7 +139,8 @@ class MasonryGridView extends BoxScrollView {
   /// that are actually visible.
   ///
   /// `itemBuilder` will be called only with indices greater than or equal to
-  /// zero and less than `itemCount`.
+  /// zero and less than `itemCount`. It can return null to indicate that there
+  /// are no more children, like in [ListView.builder].
   ///
   /// The `addAutomaticKeepAlives` argument corresponds to the
   /// [SliverChildBuilderDelegate.addAutomaticKeepAlives] property. The
@@ -151,10 +157,12 @@ class MasonryGridView extends BoxScrollView {
     bool shrinkWrap = false,
     EdgeInsetsGeometry? padding,
     required this.gridDelegate,
-    required IndexedWidgetBuilder itemBuilder,
+    required NullableIndexedWidgetBuilder itemBuilder,
     int? itemCount,
     this.mainAxisSpacing = 0.0,
     this.crossAxisSpacing = 0.0,
+    this.mainAxisExtentBuilder,
+    this.isFullSpan,
     bool addAutomaticKeepAlives = true,
     bool addRepaintBoundaries = true,
     bool addSemanticIndexes = true,
@@ -181,6 +189,8 @@ class MasonryGridView extends BoxScrollView {
           physics: physics,
           shrinkWrap: shrinkWrap,
           padding: padding,
+          // scrollCacheExtent does not exist before Flutter 3.41.
+          // ignore: deprecated_member_use
           cacheExtent: cacheExtent,
           semanticChildCount: semanticChildCount ?? itemCount,
           dragStartBehavior: dragStartBehavior,
@@ -192,9 +202,10 @@ class MasonryGridView extends BoxScrollView {
   /// Creates a scrollable, 2D array of widgets with both a custom
   /// [SliverSimpleGridDelegate] and a custom [SliverChildDelegate].
   ///
-  /// To use an [IndexedWidgetBuilder] callback to build children, either use
-  /// a [SliverChildBuilderDelegate] or use [MasonryGridView.builder],
-  ///  [MasonryGridView.count] or [MasonryGridView.extent] constructors.
+  /// To use a [NullableIndexedWidgetBuilder] callback to build children,
+  /// either use a [SliverChildBuilderDelegate] or use
+  /// [MasonryGridView.builder], [MasonryGridView.count] or
+  /// [MasonryGridView.extent] constructors.
   const MasonryGridView.custom({
     Key? key,
     Axis scrollDirection = Axis.vertical,
@@ -208,6 +219,8 @@ class MasonryGridView extends BoxScrollView {
     required this.childrenDelegate,
     this.mainAxisSpacing = 0.0,
     this.crossAxisSpacing = 0.0,
+    this.mainAxisExtentBuilder,
+    this.isFullSpan,
     double? cacheExtent,
     int? semanticChildCount,
     DragStartBehavior dragStartBehavior = DragStartBehavior.start,
@@ -224,6 +237,8 @@ class MasonryGridView extends BoxScrollView {
           physics: physics,
           shrinkWrap: shrinkWrap,
           padding: padding,
+          // scrollCacheExtent does not exist before Flutter 3.41.
+          // ignore: deprecated_member_use
           cacheExtent: cacheExtent,
           semanticChildCount: semanticChildCount,
           dragStartBehavior: dragStartBehavior,
@@ -259,7 +274,9 @@ class MasonryGridView extends BoxScrollView {
     required int crossAxisCount,
     this.mainAxisSpacing = 0.0,
     this.crossAxisSpacing = 0.0,
-    required IndexedWidgetBuilder itemBuilder,
+    this.mainAxisExtentBuilder,
+    this.isFullSpan,
+    required NullableIndexedWidgetBuilder itemBuilder,
     int? itemCount,
     bool addAutomaticKeepAlives = true,
     bool addRepaintBoundaries = true,
@@ -290,6 +307,8 @@ class MasonryGridView extends BoxScrollView {
           physics: physics,
           shrinkWrap: shrinkWrap,
           padding: padding,
+          // scrollCacheExtent does not exist before Flutter 3.41.
+          // ignore: deprecated_member_use
           cacheExtent: cacheExtent,
           semanticChildCount: semanticChildCount ?? itemCount,
           dragStartBehavior: dragStartBehavior,
@@ -325,7 +344,9 @@ class MasonryGridView extends BoxScrollView {
     required double maxCrossAxisExtent,
     this.mainAxisSpacing = 0.0,
     this.crossAxisSpacing = 0.0,
-    required IndexedWidgetBuilder itemBuilder,
+    this.mainAxisExtentBuilder,
+    this.isFullSpan,
+    required NullableIndexedWidgetBuilder itemBuilder,
     int? itemCount,
     bool addAutomaticKeepAlives = true,
     bool addRepaintBoundaries = true,
@@ -356,6 +377,8 @@ class MasonryGridView extends BoxScrollView {
           physics: physics,
           shrinkWrap: shrinkWrap,
           padding: padding,
+          // scrollCacheExtent does not exist before Flutter 3.41.
+          // ignore: deprecated_member_use
           cacheExtent: cacheExtent,
           semanticChildCount: semanticChildCount ?? itemCount,
           dragStartBehavior: dragStartBehavior,
@@ -378,6 +401,12 @@ class MasonryGridView extends BoxScrollView {
   /// {@macro fsgv.global.crossAxisSpacing}
   final double crossAxisSpacing;
 
+  /// {@macro fsgv.masonry.mainAxisExtentBuilder}
+  final MasonryMainAxisExtentBuilder? mainAxisExtentBuilder;
+
+  /// {@macro fsgv.masonry.isFullSpan}
+  final MasonryFullSpanPredicate? isFullSpan;
+
   /// A delegate that provides the children for the [MasonryGridView].
   ///
   /// The [MasonryGridView.custom] constructor lets you specify this delegate
@@ -392,6 +421,8 @@ class MasonryGridView extends BoxScrollView {
       gridDelegate: gridDelegate,
       mainAxisSpacing: mainAxisSpacing,
       crossAxisSpacing: crossAxisSpacing,
+      mainAxisExtentBuilder: mainAxisExtentBuilder,
+      isFullSpan: isFullSpan,
     );
   }
 }

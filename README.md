@@ -27,6 +27,8 @@ For help getting started with Flutter, view the online [documentation][flutter_d
 This package contains various grid layouts. In the following section, you'll discover each one of them.
 The explanation of the layout will always considered a top-to-bottom and left-to-right directions to simplify the description. However it is possible to change these directions in the code. 
 
+In the examples below, `Tile` is not part of the package: it's a simple widget of the [example app](example/lib/common.dart), which you can replace with your own widgets. The example app shows each layout in action.
+
 ### **Staggered**
 ![Staggered Grid Layout][staggered_preview]
 
@@ -40,9 +42,14 @@ I didn't find, for the moment, a performant algorithm which would work in a `Sli
 
 #### **Tile properties**
 - Must occupy 1 to *n* columns
+- Its main axis extent can be:
+  - a number of cells, which can be fractional, with `StaggeredGridTile.count`;
+  - a fixed extent, with `StaggeredGridTile.extent`;
+  - the extent of its content, with `StaggeredGridTile.fit`.
 
 #### **Placement algorithm**
-- Top-most and then left-most
+- Top-most and then left-most (`StaggeredGridPlacement.dense`, the default): a tile can fill a hole left before a previous tile, so the tiles may not appear in their order.
+- With `placement: StaggeredGridPlacement.sparse`, each tile is placed after the previous one, in the reading order: the tiles appear in their order, and the holes are left empty.
 
 #### **Example**
 Below you'll find the code to create this grid layout:
@@ -84,6 +91,18 @@ StaggeredGrid.count(
 );
 ```
 
+The cells are square. For tiles with another aspect ratio, use `StaggeredGridTile.fit` with an `AspectRatio`:
+
+```dart
+StaggeredGridTile.fit(
+  crossAxisCellCount: 1,
+  child: AspectRatio(
+    aspectRatio: 9 / 16,
+    child: Tile(index: 5),
+  ),
+),
+```
+
 ### **Masonry**
 ![Masonry Grid Layout][masonry_preview]
 
@@ -116,6 +135,67 @@ MasonryGridView.count(
       extent: (index % 5 + 1) * 100,
     );
   },
+);
+```
+
+#### **Known extents**
+The position of a child depends on the size of all the children before it, so by default the grid has to build every child once to place it. If you already know the size of the children (for example the aspect ratio of images returned by an API), provide a `mainAxisExtentBuilder`. The children are then placed without being built: jumping far in the grid or changing the number of columns only builds the visible children, and the scroll extent is exact from the start.
+
+```dart
+MasonryGridView.count(
+  crossAxisCount: 3,
+  itemCount: photos.length,
+  // crossAxisExtent is the width of a column.
+  mainAxisExtentBuilder: (index, crossAxisExtent) =>
+      crossAxisExtent / photos[index].aspectRatio,
+  itemBuilder: (context, index) => Image.network(photos[index].url),
+);
+```
+
+Each child is forced to have the returned extent. Return `null` if the index is greater than the index of the last child. When `itemCount` is provided, it prevails: the builder is not called for indexes after it.
+
+#### **Full span children**
+A child can span the whole cross axis, for example a banner or a section header, with `isFullSpan`. It starts below all the columns, and the columns are aligned after it.
+
+```dart
+MasonryGridView.count(
+  crossAxisCount: 2,
+  mainAxisSpacing: 4,
+  crossAxisSpacing: 4,
+  itemCount: 100,
+  // A banner every 10 children.
+  isFullSpan: (index) => index % 10 == 9,
+  itemBuilder: (context, index) {
+    return Tile(
+      index: index,
+      extent: index % 10 == 9 ? 80 : (index % 5 + 1) * 100,
+    );
+  },
+);
+```
+
+Since a full span child starts after the longest column, some space can be left empty at the end of the shorter ones.
+
+#### **Sliver**
+To combine a masonry grid with other slivers (an app bar, a header, another grid...) in a `CustomScrollView`, use `SliverMasonryGrid`:
+
+```dart
+CustomScrollView(
+  slivers: [
+    const SliverAppBar(title: Text('Masonry')),
+    SliverMasonryGrid.count(
+      crossAxisCount: 4,
+      mainAxisSpacing: 4,
+      crossAxisSpacing: 4,
+      childCount: 100,
+      itemBuilder: (context, index) {
+        return Tile(
+          index: index,
+          extent: (index % 5 + 1) * 100,
+        );
+      },
+    ),
+  ],
 );
 ```
 
@@ -220,14 +300,15 @@ This layout uses alternating container sizes and ratios to create a rhythmic eff
 #### **Grid properties**
 - A pattern defines the size of the tiles
 - Each tile is shifted from the previous one by a margin in both axis
-- The placement follows a 'z' sequence
+- The tracks of the pattern go back and forth, like stairs ('S' sequence), unless `alternateDirections` is false ('Z' sequence)
 
 #### **Tile properties**
 - The height is defined by an `aspectRatio` (width/height)
 - The width is defined by a `crossAxisRatio` (width/available horizontal space) between 0 (exclusive) and 1 (inclusive)
 
 #### **Placement algorithm**
-- In a 'z' sequence
+- In an 'S' sequence by default: from left to right, then from right to left, and so on
+- In a 'Z' sequence with `alternateDirections: false`: all the tracks from left to right
 
 #### **Example**
 Below you'll find the code to create this grid layout:
@@ -284,6 +365,29 @@ AlignedGridView.count(
       extent: (index % 7 + 1) * 30,
     );
   },
+);
+```
+
+#### **Sliver**
+To combine an aligned grid with other slivers in a `CustomScrollView`, use `SliverAlignedGrid`:
+
+```dart
+CustomScrollView(
+  slivers: [
+    const SliverAppBar(title: Text('Aligned')),
+    SliverAlignedGrid.count(
+      crossAxisCount: 4,
+      mainAxisSpacing: 4,
+      crossAxisSpacing: 4,
+      itemCount: 100,
+      itemBuilder: (context, index) {
+        return Tile(
+          index: index,
+          extent: (index % 7 + 1) * 30,
+        );
+      },
+    ),
+  ],
 );
 ```
 

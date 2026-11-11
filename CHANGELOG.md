@@ -1,3 +1,60 @@
+## 0.8.0-dev.3
+### Added
+* `alternateDirections` on `SliverStairedGridDelegate` to place all the tracks in the same direction (a 'Z' sequence) instead of going back and forth (https://github.com/letsar/flutter_staggered_grid_view/issues/261, thanks to whynot-dev for https://github.com/letsar/flutter_staggered_grid_view/pull/357).
+* `placement` on `StaggeredGrid` to place the tiles in their order with `StaggeredGridPlacement.sparse`, instead of filling the holes left before previous tiles (https://github.com/letsar/flutter_staggered_grid_view/issues/284).
+* `isFullSpan` on `MasonryGridView` and `SliverMasonryGrid` to make some children span the whole cross axis, like a banner or a section header (https://github.com/letsar/flutter_staggered_grid_view/issues/337). It is not called after the number of children given by the delegate; when this number is unknown, it can be called with the index following the last child.
+### Changed
+* `SliverMasonryGridParentData.crossAxisIndex` is null for the children spanning the whole cross axis.
+### Fixed
+* Children of a masonry grid losing their state when a child moved with a key leaves a hole just before the visible children.
+
+## 0.8.0-dev.2
+### Added
+* `StaggeredGridDelegate` and its implementations are exported, so that `StaggeredGrid.custom` can be used (https://github.com/letsar/flutter_staggered_grid_view/issues/344)
+### Changed
+* The `itemBuilder` of `MasonryGridView` and `SliverMasonryGrid` can return null to indicate that there are no more children, like `ListView.builder` (https://github.com/letsar/flutter_staggered_grid_view/issues/301, thanks to angcyo for https://github.com/letsar/flutter_staggered_grid_view/pull/365)
+* A quilted tile which does not fit in the remaining space of a row is placed in the next row where it fits, leaving the remaining cells empty.
+* The example app is in the `example` folder, so that it's shown on pub.dev (https://github.com/letsar/flutter_staggered_grid_view/issues/333).
+* The README documents `SliverMasonryGrid` and `SliverAlignedGrid` (https://github.com/letsar/flutter_staggered_grid_view/issues/328), the `Tile` widget used in its examples (https://github.com/letsar/flutter_staggered_grid_view/issues/331), and how to size the tiles of a `StaggeredGrid` with another aspect ratio (https://github.com/letsar/flutter_staggered_grid_view/issues/308).
+* `flutter analyze` reports no issues.
+### Fixed
+* Crash of `StaggeredGrid` when the spacings are larger than the available space (https://github.com/letsar/flutter_staggered_grid_view/issues/362)
+* Crash of `StaggeredGrid` with a reversed axis direction and tiles fitting their content.
+* `Infinity or NaN toInt` in patterned grids (staired, woven, quilted) without available space (https://github.com/letsar/flutter_staggered_grid_view/issues/361)
+* `RangeError` with quilted patterns where a tile does not fit in the remaining space of a row (https://github.com/letsar/flutter_staggered_grid_view/issues/221)
+* Crash of the grids using a `maxCrossAxisExtent` without available space.
+* `AlignedGridView` and `SliverAlignedGrid` no longer rebuild all their visible children every time they are scrolled (https://github.com/letsar/flutter_staggered_grid_view/issues/320)
+
+## 0.8.0-dev.1
+### Added
+* `mainAxisExtentBuilder` on `MasonryGridView` and `SliverMasonryGrid` to place the children without building them when their extents are known.
+* `RenderSliverMasonryGrid.itemCount`, the exact number of children set by `SliverMasonryGrid`, to forget the placement of removed children.
+### Changed
+* Bump minimal Flutter version to 3.16.0
+* `RenderSliverMasonryGrid` keeps the placement of every child laid out once, instead of guessing the placement of the previous children when scrolling back.
+* Reaching a child far in a masonry grid lays out all the children before it once (like `ListView`), unless `mainAxisExtentBuilder` is provided.
+* When the width of a masonry grid changes without changing its `crossAxisCount`, the visible children keep their state. The placement of the previous children is checked again when scrolling back, so they can move while the first visible child stays in place. With `mainAxisExtentBuilder`, every child is placed again right away.
+* Changing the `crossAxisCount` or the `mainAxisSpacing` of a masonry grid places every child again, and the children are built again (like before).
+* `SliverMasonryGrid` replaces the children moved with keys, like `SliverList`, so that inserting a child keeps the state of the others.
+### Removed
+* `SliverMasonryGridParentData.lastMainAxisExtent`.
+### Fixed
+* Scrolling issues with multiple `SliverMasonryGrid` in a `CustomScrollView` (https://github.com/letsar/flutter_staggered_grid_view/issues/338, https://github.com/letsar/flutter_staggered_grid_view/issues/335, https://github.com/letsar/flutter_staggered_grid_view/issues/299, https://github.com/letsar/flutter_staggered_grid_view/issues/286, https://github.com/letsar/flutter_staggered_grid_view/issues/265)
+* Jumps and children changing columns when scrolling back in a masonry grid (https://github.com/letsar/flutter_staggered_grid_view/issues/244, https://github.com/letsar/flutter_staggered_grid_view/issues/330, https://github.com/letsar/flutter_staggered_grid_view/issues/356)
+* `estimatedMaxScrollOffset >= endScrollOffset - leadingScrollOffset` assertion (https://github.com/letsar/flutter_staggered_grid_view/issues/313)
+* Changing the `crossAxisCount` of a masonry grid keeps the first visible child in place (https://github.com/letsar/flutter_staggered_grid_view/issues/105)
+* Negative child width in a masonry grid when the `crossAxisSpacing` is larger than the available space.
+
+## 0.7.0
+### Changed
+* Bump minimal Flutter version to 3.7.0
+### Fixed
+* Warning with Scrollable.of
+
+## 0.6.2
+### Fixed
+* Issue with Quilted layout algorithm. (https://github.com/letsar/flutter_staggered_grid_view/issues/232)
+
 ## 0.6.1
 ### Fixed
 * Issue when childCount is 0 with Quilted layout.

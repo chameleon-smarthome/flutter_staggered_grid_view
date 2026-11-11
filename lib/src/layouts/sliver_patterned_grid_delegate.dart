@@ -3,9 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
-@immutable
-
 /// Represents the geometries of each tile of a pattern.
+@immutable
 class SliverPatternGridGeometries {
   /// Creates a [SliverPatternGridGeometries].
   const SliverPatternGridGeometries({
@@ -89,8 +88,12 @@ abstract class SliverPatternGridDelegate<T> extends SliverGridDelegate {
   @override
   _SliverPatternGridLayout getLayout(SliverConstraints constraints) {
     final crossAxisCount = this.crossAxisCount ??
-        (constraints.crossAxisExtent / (maxCrossAxisExtent! + crossAxisSpacing))
-            .ceil();
+        math.max(
+          1,
+          (constraints.crossAxisExtent /
+                  (maxCrossAxisExtent! + crossAxisSpacing))
+              .ceil(),
+        );
     final geometries = getGeometries(constraints, crossAxisCount);
     return _SliverPatternGridLayout(
       mainAxisSpacing: mainAxisSpacing,
@@ -118,7 +121,19 @@ class _SliverPatternGridLayout extends SliverGridLayout {
     this.reverseCrossAxis = false,
   })  : tileCount = tiles.length,
         patternMainAxisExtent =
-            bounds.last.trailingScrollOffset + mainAxisSpacing;
+            bounds.last.trailingScrollOffset + mainAxisSpacing,
+        maxTrailingScrollOffsets = _maxTrailingScrollOffsets(tiles);
+
+  /// For each tile, the maximum trailing scroll offset of the tiles of the
+  /// pattern up to it.
+  static List<double> _maxTrailingScrollOffsets(
+    List<SliverGridGeometry> tiles,
+  ) {
+    double max = 0;
+    return [
+      for (final tile in tiles) max = math.max(max, tile.trailingScrollOffset),
+    ];
+  }
 
   final double mainAxisSpacing;
   final double crossAxisExtent;
@@ -127,6 +142,7 @@ class _SliverPatternGridLayout extends SliverGridLayout {
   final List<SliverGridGeometry> bounds;
   final int tileCount;
   final double patternMainAxisExtent;
+  final List<double> maxTrailingScrollOffsets;
 
   @override
   double computeMaxScrollOffset(int childCount) {
@@ -141,15 +157,10 @@ class _SliverPatternGridLayout extends SliverGridLayout {
       return lastFilledPatternTrailingScrollOffset - mainAxisSpacing;
     }
 
-    // We have to get the max scroll offset for the track where the tile with
-    // index, childCount - 1, is.
-    // TODO(romain): Can be optimized.
+    // The last pattern is filled up to the tile with the index childCount - 1.
     final maxIndex = (childCount - 1) % tileCount;
-    final maxRemainingScrollOffset = tiles
-        .take(maxIndex + 1)
-        .map((x) => x.trailingScrollOffset)
-        .reduce(math.max);
-    return lastFilledPatternTrailingScrollOffset + maxRemainingScrollOffset;
+    return lastFilledPatternTrailingScrollOffset +
+        maxTrailingScrollOffsets[maxIndex];
   }
 
   @override
@@ -174,6 +185,9 @@ class _SliverPatternGridLayout extends SliverGridLayout {
 
   @override
   int getMinChildIndexForScrollOffset(double scrollOffset) {
+    if (patternMainAxisExtent <= 0) {
+      return 0;
+    }
     final patternCount = (scrollOffset ~/ patternMainAxisExtent);
     final mainAxisOffset = scrollOffset - patternCount * patternMainAxisExtent;
     for (int i = 0; i < tileCount; i++) {
@@ -187,6 +201,9 @@ class _SliverPatternGridLayout extends SliverGridLayout {
 
   @override
   int getMaxChildIndexForScrollOffset(double scrollOffset) {
+    if (patternMainAxisExtent <= 0) {
+      return tileCount - 1;
+    }
     final patternCount = (scrollOffset ~/ patternMainAxisExtent);
 
     final mainAxisOffset = scrollOffset - patternCount * patternMainAxisExtent;
